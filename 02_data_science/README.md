@@ -10,6 +10,8 @@ This stage ingests raw telemetry from `01_sensor_layer/data/datacenter_diagnosti
   - Performs a strict run-level (`Run_ID`) 80/20 Train/Test split before fitting Health Index (`HI`) quantile bounds (zero data leakage).
 - `scripts/eda_and_feature_validation.m`:
   - Computes train-only feature statistics and generates the EDA & separability dashboard.
+- `scripts/validate_realtime_sensor_packet.m`:
+  - Production real-time sensor validation gate (ISO 8000 / IEEE 1588 / ASHRAE TC 9.9): checks schema completeness, NaN/Inf values, timestamp monotonicity & staleness, physical temperature/power/humidity bounds, stuck/frozen sensor flatlines (`std < 1e-6`), unphysical rate-of-change spikes (`> 2.0 K/s`), and cross-sensor thermodynamic consistency (`GOOD`, `UNCERTAIN`, `BAD_SENSOR_FAULT`).
 
 ## Outputs
 - `data/datacenter_engineered_features.csv` & `.mat` (44,559 clean rows x 41 columns across 134 runs)
