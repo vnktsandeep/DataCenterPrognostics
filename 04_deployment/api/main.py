@@ -8,7 +8,9 @@ Designed for zero-infra PaaS hosting on Railway and webhook integration with n8n
 
 from collections import defaultdict, deque
 from datetime import datetime, timezone
+import json
 import os
+from pathlib import Path
 import time
 from typing import Deque, Dict, Optional
 
@@ -29,6 +31,9 @@ app = FastAPI(
 
 N8N_WEBHOOK_URL = os.getenv("N8N_WEBHOOK_URL", "").strip()
 DEBOUNCE_WINDOW_N = int(os.getenv("ISA182_DEBOUNCE_N", "3"))
+
+ARTIFACTS_PATH = Path(__file__).resolve().parent / "model_artifacts.json"
+MODEL_ARTIFACTS = json.loads(ARTIFACTS_PATH.read_text(encoding="utf-8")) if ARTIFACTS_PATH.exists() else {}
 
 # Per-Run_ID rolling state for stuck-sensor detection and ISA-18.2 debouncing
 _sensor_history: Dict[str, Deque[dict]] = defaultdict(lambda: deque(maxlen=5))
@@ -170,6 +175,8 @@ async def health_check() -> dict:
     return {
         "status": "ok",
         "service": "datacenter-prognostics-api",
+        "model_version": MODEL_ARTIFACTS.get("model_version", "unloaded"),
+        "trained_at_utc": MODEL_ARTIFACTS.get("trained_at_utc", "unknown"),
         "standards": ["ISO-8000", "ISO-13374", "ASHRAE-TC-9.9", "ISA-18.2"],
         "n8n_webhook_configured": bool(N8N_WEBHOOK_URL),
     }

@@ -1,6 +1,6 @@
 %% Build Unified Diagnostic + RUL Dataset with Per-Sensor Failures & RUL Categories
 clear; clc;
-outputDir = 'D:\Machine learning\DataCenter\Dataset';
+outputDir = 'D:\Machine learning\DataCenter\01_sensor_layer\data';
 matFile = fullfile(outputDir, 'datacenter_comprehensive_rul_dataset.mat');
 load(matFile, 'comprehensiveDataset', 'comprehensiveSummary');
 
@@ -79,10 +79,13 @@ for i = 1:size(sensorDefs, 1)
 
     subTbl.(colName) = vals;
     subTbl.Run_ID = repmat(nextRunID, nS, 1);
-    subTbl.Fault_Type = repmat(faultLabel, nS, 1);
+    subTbl.Fault_Type = repmat("Healthy", nS, 1);
+    subTbl.Fault_Type(idxS) = faultLabel;
     subTbl.RUL_Hours = nan(nS, 1); % Sensor fault does not represent hardware wear RUL
-    subTbl.Diagnostic_Category = repmat("Sensor_Failure", nS, 1);
-    subTbl.RUL_Category = repmat("N/A_Sensor_Fault", nS, 1);
+    subTbl.Diagnostic_Category = repmat("Healthy", nS, 1);
+    subTbl.Diagnostic_Category(idxS) = "Sensor_Failure";
+    subTbl.RUL_Category = repmat("Healthy", nS, 1);
+    subTbl.RUL_Category(idxS) = "N/A_Sensor_Fault";
 
     sensorTables{i} = subTbl;
     sensorSummaries{i} = struct(...

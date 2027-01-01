@@ -54,9 +54,26 @@ diagTriageModel = fitcensemble(X_train, y_diag_train, 'Method', 'Bag', ...
 
 y_diag_pred = predict(diagTriageModel, X_test);
 triageAcc   = mean(y_diag_pred == y_diag_test) * 100;
-triageConf  = confusionmat(y_diag_test, y_diag_pred);
+classNames  = categories(y_diag_test);
+triageConf  = confusionmat(y_diag_test, y_diag_pred, 'Order', classNames);
 
-disp(['Stage A1 (3-Class Triage) Test Accuracy       : ', num2str(triageAcc, '%.2f'), '%']);
+triagePrec = zeros(numel(classNames), 1);
+triageRec  = zeros(numel(classNames), 1);
+triageF1   = zeros(numel(classNames), 1);
+for c = 1:numel(classNames)
+    tp = triageConf(c, c);
+    fp = sum(triageConf(:, c)) - tp;
+    fn = sum(triageConf(c, :)) - tp;
+    triagePrec(c) = tp / max(tp + fp, 1);
+    triageRec(c)  = tp / max(tp + fn, 1);
+    triageF1(c)   = (2 * triagePrec(c) * triageRec(c)) / max(triagePrec(c) + triageRec(c), eps);
+end
+macroF1 = mean(triageF1);
+
+disp(['Stage A1 (3-Class Triage) Test Accuracy       : ', num2str(triageAcc, '%.2f'), '% | Macro-F1: ', num2str(macroF1, '%.4f')]);
+for c = 1:numel(classNames)
+    fprintf('   %-22s -> Precision: %.4f | Recall: %.4f | F1: %.4f\n', classNames{c}, triagePrec(c), triageRec(c), triageF1(c));
+end
 
 % -------------------------------------------------------------------------
 % 2. Stage A2: Fine-Grained Fault Classifier (23 Classes)
@@ -88,8 +105,8 @@ X_rul_test  = cleanTbl(hwTestMask, featureCols);
 y_rul_test  = cleanTbl.RUL_Hours(hwTestMask);
 
 tReg = templateTree('Reproducible', true, 'MaxNumSplits', 60, 'MinLeafSize', 8);
-rulModel = fitrensemble(X_rul_train, y_rul_train, 'Method', 'LSBoost', ...
-    'NumLearningCycles', 150, 'Learners', tReg, 'LearnRate', 0.08);
+rulModel = fitrensemble(X_rul_train, y_rul_train, 'Method', 'Bag', ...
+    'NumLearningCycles', 100, 'Learners', tReg);
 
 y_rul_pred = max(0, predict(rulModel, X_rul_test));
 maeRUL     = mean(abs(y_rul_pred - y_rul_test));
@@ -128,7 +145,24 @@ trainedAtUTC = string(datetime('now', 'TimeZone', 'UTC', 'Format', 'yyyy-MM-dd''
 modelPath = fullfile(modelDir, 'production_pdm_models.mat');
 save(modelPath, 'diagTriageModel', 'faultClfModel', 'rulModel', 'featureCols', ...
     'trainBaselineMean', 'trainBaselineStd', 'qBounds', 'modelVersion', 'trainedAtUTC', ...
-    'triageAcc', 'faultAcc', 'maeRUL', 'rmseRUL', 'r2RUL', 'alphaLambda20', 'alphaLambda25', 'phmMeanScore');
+    'triageAcc', 'macroF1', 'triagePrec', 'triageRec', 'triageF1', 'classNames', ...
+    'faultAcc', 'maeRUL', 'rmseRUL', 'r2RUL', 'alphaLambda20', 'alphaLambda25', 'phmMeanScore');
+
+% Export portable JSON baselines for Railway FastAPI deployment
+apiDir = fullfile(repoRoot, '04_deployment', 'api');
+if ~exist(apiDir, 'dir'), mkdir(apiDir); end
+apiArtifacts = struct( ...
+    'model_version', modelVersion, ...
+    'trained_at_utc', trainedAtUTC, ...
+    'feature_cols', {featureCols}, ...
+    'train_baseline_mean', trainBaselineMean, ...
+    'train_baseline_std', trainBaselineStd, ...
+    'q_bounds', qBounds, ...
+    'metrics', struct('triage_acc_pct', triageAcc, 'macro_f1', macroF1, 'rul_mae_hours', maeRUL, 'rul_rmse_hours', rmseRUL, 'rul_r2', r2RUL) ...
+);
+fidJson = fopen(fullfile(apiDir, 'model_artifacts.json'), 'w');
+fprintf(fidJson, '%s', jsonencode(apiArtifacts));
+fclose(fidJson);
 
 % -------------------------------------------------------------------------
 % 5. Generate Evaluation Dashboard Chart
