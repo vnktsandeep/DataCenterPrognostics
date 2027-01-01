@@ -175,7 +175,7 @@
     {
       "parameters": {
         "fromEmail": "pdm-alerts@datacenter.local",
-        "toEmail": "service-engineer@datacenter.local",
+        "toEmail": "vnktsandeep@gmail.com",
         "subject": "={{ $json.email_subject }}",
         "text": "={{ $json.email_body }}",
         "options": {}
@@ -189,7 +189,7 @@
     {
       "parameters": {
         "fromEmail": "pdm-alerts@datacenter.local",
-        "toEmail": "service-engineer@datacenter.local",
+        "toEmail": "vnktsandeep@gmail.com",
         "subject": "={{ $json.email_subject }}",
         "text": "={{ $json.email_body }}",
         "options": {}
@@ -203,7 +203,7 @@
     {
       "parameters": {
         "fromEmail": "pdm-alerts@datacenter.local",
-        "toEmail": "instrumentation-team@datacenter.local",
+        "toEmail": "vnktsandeep@gmail.com",
         "subject": "={{ $json.email_subject }}",
         "text": "={{ $json.email_body }}",
         "options": {}
