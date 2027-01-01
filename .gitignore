@@ -35,3 +35,7 @@ codegen/
 # SimBiology backup files
 *.sbproj.backup
 *.sbproj.bak
+
+# Intermediate simulation batch chunks
+Dataset/batch_*.mat
+Dataset/comp_batch_*.mat

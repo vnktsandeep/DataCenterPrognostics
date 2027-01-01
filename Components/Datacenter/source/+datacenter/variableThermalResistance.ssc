@@ -1,0 +1,33 @@
+component variableThermalResistance
+    % Variable Thermal Resistance
+    % Models time-varying thermal resistance (e.g., cold-plate fouling or TIM degradation).
+
+    nodes
+        A = foundation.thermal.thermal; % A:left
+        B = foundation.thermal.thermal; % B:right
+    end
+
+    inputs
+        R = {1e-3, "K/W"}; % R:left
+    end
+
+    parameters
+        R_min = {1e-6, "K/W"}; % Minimum thermal resistance
+    end
+
+    variables
+        Q = {0, "W"}; % Heat flow rate
+    end
+
+    branches
+        Q : A.Q -> B.Q;
+    end
+
+    equations
+        let
+            R_eff = max(R, R_min);
+        in
+            A.T - B.T == Q * R_eff;
+        end
+    end
+end
