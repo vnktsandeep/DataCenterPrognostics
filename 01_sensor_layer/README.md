@@ -12,5 +12,5 @@ This stage represents the physical data center thermal digital twin and raw tele
   - `datacenter_comprehensive_rul_dataset.csv` (20,577 rows x 19 columns, 57 physical runs)
 
 ## Opening the Digital Twin in MATLAB
-1. Open `DataCenterDesignSimscape.prj` at the repository root.
-2. Open `Workflow/Thermal/DesignTemperatureControlDataCenter/DesignTemperatureControlForDataCenter_TimeVariant.slx`.
+1. Open `01_sensor_layer/digital_twin/DataCenterDesignSimscape.prj`.
+2. Open `01_sensor_layer/digital_twin/Workflow/Thermal/DesignTemperatureControlDataCenter/DesignTemperatureControlForDataCenter_TimeVariant.slx`.
