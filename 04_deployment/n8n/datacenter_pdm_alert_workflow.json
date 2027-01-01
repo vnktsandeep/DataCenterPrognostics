@@ -1,0 +1,208 @@
+{
+  "name": "Data Center PdM - ISA-18.2 Alert Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "datacenter-pdm-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "webhook-trigger-1",
+      "name": "Telemetry Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.alert_level }}",
+                    "rightValue": "URGENT_DISPATCH",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "URGENT_DISPATCH"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.alert_level }}",
+                    "rightValue": "ADVISORY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ADVISORY"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.body.alert_level }}",
+                    "rightValue": "SENSOR_FAULT",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SENSOR_FAULT"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-alert-level-1",
+      "name": "Route ISA-18.2 Alert Level",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-urgent",
+              "name": "notification_text",
+              "value": "=[URGENT DISPATCH] Run {{ $json.body.run_id }} | Est. RUL: {{ $json.body.estimated_rul_hours }} hrs | PUE: {{ $json.body.engineered_features.PUE }} | Action: Immediate dispatch / workload throttling",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-urgent-1",
+      "name": "Format Urgent Dispatch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [780, 140]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-advisory",
+              "name": "notification_text",
+              "value": "=[ADVISORY] Run {{ $json.body.run_id }} | Est. RUL: {{ $json.body.estimated_rul_hours }} hrs | Health Index: {{ $json.body.engineered_features.Health_Index }} | Action: Schedule preventive inspection",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-advisory-1",
+      "name": "Format Advisory Notice",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [780, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "msg-sensor",
+              "name": "notification_text",
+              "value": "=[SENSOR FAULT] Run {{ $json.body.run_id }} | Reason: {{ $json.body.quality_reason }} | Action: Dispatch instrumentation calibration check (RUL blocked)",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-sensor-1",
+      "name": "Format Sensor Fault Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [780, 460]
+    }
+  ],
+  "connections": {
+    "Telemetry Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Route ISA-18.2 Alert Level",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route ISA-18.2 Alert Level": {
+      "main": [
+        [
+          {
+            "node": "Format Urgent Dispatch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Advisory Notice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Sensor Fault Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    {
+      "name": "datacenter-pdm"
+    },
+    {
+      "name": "isa-18.2"
+    }
+  ]
+}
