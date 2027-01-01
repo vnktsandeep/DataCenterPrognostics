@@ -1,5 +1,5 @@
 {
-  "name": "Data Center PdM - ISA-18.2 Alert Router",
+  "name": "Data Center PdM - ISA-18.2 Alert & Email Router",
   "nodes": [
     {
       "parameters": {
@@ -12,7 +12,7 @@
       "name": "Telemetry Alert Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300]
+      "position": [220, 300]
     },
     {
       "parameters": {
@@ -92,16 +92,22 @@
       "name": "Route ISA-18.2 Alert Level",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3,
-      "position": [500, 300]
+      "position": [460, 300]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "msg-urgent",
-              "name": "notification_text",
-              "value": "=[URGENT DISPATCH] Run {{ $json.body.run_id }} | Est. RUL: {{ $json.body.estimated_rul_hours }} hrs | PUE: {{ $json.body.engineered_features.PUE }} | Action: Immediate dispatch / workload throttling",
+              "id": "subj-urgent",
+              "name": "email_subject",
+              "value": "=[URGENT DISPATCH] Data Center Thermal Alert - {{ $json.body.run_id }} (RUL: {{ $json.body.estimated_rul_hours }}h)",
+              "type": "string"
+            },
+            {
+              "id": "body-urgent",
+              "name": "email_body",
+              "value": "=ALERT LEVEL: URGENT_DISPATCH (ISA-18.2 Debounce: {{ $json.body.debounce_count }} consecutive windows)\nRun / Unit ID: {{ $json.body.run_id }}\nTimestamp (UTC): {{ $json.body.timestamp_utc }}\nDiagnostic Category: {{ $json.body.diagnostic_category }}\nEstimated RUL: {{ $json.body.estimated_rul_hours }} hours\n\nKey Indicators:\n- PUE: {{ $json.body.engineered_features.PUE }}\n- CDU Delta-T (K): {{ $json.body.engineered_features.DeltaT_CDU_K }}\n- Thermal Resistance (K/W): {{ $json.body.engineered_features.Thermal_Resistance_K_per_W }}\n- HX Effectiveness: {{ $json.body.engineered_features.HX_Effectiveness }}\n- Health Index: {{ $json.body.engineered_features.Health_Index }}\n\nRecommended Action: Immediate service dispatch and workload throttling.",
               "type": "string"
             }
           ]
@@ -112,16 +118,22 @@
       "name": "Format Urgent Dispatch",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [780, 140]
+      "position": [720, 120]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "msg-advisory",
-              "name": "notification_text",
-              "value": "=[ADVISORY] Run {{ $json.body.run_id }} | Est. RUL: {{ $json.body.estimated_rul_hours }} hrs | Health Index: {{ $json.body.engineered_features.Health_Index }} | Action: Schedule preventive inspection",
+              "id": "subj-advisory",
+              "name": "email_subject",
+              "value": "=[ADVISORY] Preventive Inspection Needed - {{ $json.body.run_id }} (RUL: {{ $json.body.estimated_rul_hours }}h)",
+              "type": "string"
+            },
+            {
+              "id": "body-advisory",
+              "name": "email_body",
+              "value": "=ALERT LEVEL: ADVISORY (ISA-18.2 Debounce: {{ $json.body.debounce_count }} consecutive windows)\nRun / Unit ID: {{ $json.body.run_id }}\nTimestamp (UTC): {{ $json.body.timestamp_utc }}\nDiagnostic Category: {{ $json.body.diagnostic_category }}\nEstimated RUL: {{ $json.body.estimated_rul_hours }} hours\n\nKey Indicators:\n- PUE: {{ $json.body.engineered_features.PUE }}\n- CDU Delta-T (K): {{ $json.body.engineered_features.DeltaT_CDU_K }}\n- HX Effectiveness: {{ $json.body.engineered_features.HX_Effectiveness }}\n- Health Index: {{ $json.body.engineered_features.Health_Index }}\n\nRecommended Action: Schedule preventive maintenance inspection.",
               "type": "string"
             }
           ]
@@ -132,16 +144,22 @@
       "name": "Format Advisory Notice",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [780, 300]
+      "position": [720, 300]
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "msg-sensor",
-              "name": "notification_text",
-              "value": "=[SENSOR FAULT] Run {{ $json.body.run_id }} | Reason: {{ $json.body.quality_reason }} | Action: Dispatch instrumentation calibration check (RUL blocked)",
+              "id": "subj-sensor",
+              "name": "email_subject",
+              "value": "=[SENSOR FAULT] Instrumentation Check Required - {{ $json.body.run_id }}",
+              "type": "string"
+            },
+            {
+              "id": "body-sensor",
+              "name": "email_body",
+              "value": "=ALERT LEVEL: SENSOR_FAULT (ISA-18.2 Debounce: {{ $json.body.debounce_count }} consecutive windows)\nRun / Unit ID: {{ $json.body.run_id }}\nTimestamp (UTC): {{ $json.body.timestamp_utc }}\nQuality Flag: {{ $json.body.quality_flag }}\nReason: {{ $json.body.quality_reason }}\n\nNote: RUL inference was blocked to prevent false hardware alarms.\nRecommended Action: Dispatch instrumentation / calibration check.",
               "type": "string"
             }
           ]
@@ -152,7 +170,49 @@
       "name": "Format Sensor Fault Alert",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [780, 460]
+      "position": [720, 480]
+    },
+    {
+      "parameters": {
+        "fromEmail": "pdm-alerts@datacenter.local",
+        "toEmail": "service-engineer@datacenter.local",
+        "subject": "={{ $json.email_subject }}",
+        "text": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "id": "email-urgent-1",
+      "name": "Send Urgent Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 120]
+    },
+    {
+      "parameters": {
+        "fromEmail": "pdm-alerts@datacenter.local",
+        "toEmail": "service-engineer@datacenter.local",
+        "subject": "={{ $json.email_subject }}",
+        "text": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "id": "email-advisory-1",
+      "name": "Send Advisory Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "pdm-alerts@datacenter.local",
+        "toEmail": "instrumentation-team@datacenter.local",
+        "subject": "={{ $json.email_subject }}",
+        "text": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "id": "email-sensor-1",
+      "name": "Send Sensor Fault Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [980, 480]
     }
   ],
   "connections": {
@@ -186,6 +246,39 @@
         [
           {
             "node": "Format Sensor Fault Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Urgent Dispatch": {
+      "main": [
+        [
+          {
+            "node": "Send Urgent Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Advisory Notice": {
+      "main": [
+        [
+          {
+            "node": "Send Advisory Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Sensor Fault Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Sensor Fault Email",
             "type": "main",
             "index": 0
           }
